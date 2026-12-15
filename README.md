@@ -1,0 +1,71 @@
+# Claude Code Token Counter
+
+A tiny Claude Code mod that keeps two numbers next to the prompt box: how many tokens are in the context window, and how many model requests the session has made.
+
+![The status line above the prompt box reads "tokens plugin: 239k - 68t"](screenshot.png)
+
+`239k - 68t` means the last reply was answered over 239,000 tokens of context, and the conversation has made 68 requests to the model so far.
+
+It was written for the Claude Code VS Code extension, which shows context only as a percentage ring and otherwise needs `/context` for the real number.
+
+## Install
+
+From a shell:
+
+```
+claude plugin install tokens --marketplace Shadetail/ClaudeCodeTokenCounter
+```
+
+Or at the prompt of a Claude Code terminal session:
+
+```
+/plugin install tokens --marketplace Shadetail/ClaudeCodeTokenCounter
+```
+
+Answer `y` to add the marketplace, then press Enter to pick the user scope. New sessions show the numbers from then on. In a session that is already open, type `/reload-plugins`.
+
+If you only use the VS Code extension and have no `claude` command, the extension ships one. Run the same `plugin install` line with it:
+
+- Windows: `%USERPROFILE%\.vscode\extensions\anthropic.claude-code-<version>-win32-x64\resources\native-binary\claude.exe`
+- macOS and Linux: `~/.vscode/extensions/anthropic.claude-code-<version>-<platform>/resources/native-binary/claude`
+
+Or paste this repository's link to Claude and ask it to install the plugin for you.
+
+## What the numbers mean
+
+**Tokens** (`239k`) is the input the last reply was answered over: everything in the context window, cached or not. It is the same figure the terminal status line gets. It is blank in a new or just-compacted session until the first reply arrives.
+
+**Requests** (`68t`) is the number of requests the main conversation has sent to the model in this session. Each request reads the whole context again, so this is the number that drives cost:
+
+- A reply that starts several tool calls at once counts as one request.
+- Each time Claude continues after tool results, that is one more.
+- Requests made by subagents are not counted. They run on their own context, not the one the token figure describes.
+
+The count is read from the session's transcript file, so it covers the whole session, including requests made before the mod was installed and after a restart.
+
+Both numbers update after every reply and around each tool call during a long turn.
+
+## Good to know
+
+- The `tokens plugin:` label is added by Claude Code to anything a plugin draws. A mod cannot remove it.
+- Tested in the VS Code extension only, on Claude Code 2.1.347. It needs a Claude Code version that supports mods (plugins with a hooks module).
+- VS Code tip: set `"claudeCode.contextUsageThreshold": 0` in your user settings to show the built-in context ring from the first reply. Clicking the ring opens the usage breakdown.
+
+## Uninstall
+
+```
+claude plugin uninstall tokens
+```
+
+## Development
+
+The whole mod is `hooks/register.tsx`. To check a change:
+
+```
+claude plugin validate .
+claude plugin test .
+```
+
+## License
+
+MIT

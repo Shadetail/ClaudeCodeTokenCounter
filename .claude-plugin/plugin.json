@@ -1,0 +1,8 @@
+{
+  "name": "tokens",
+  "version": "0.3.0",
+  "description": "Shows the tokens in the context window and the model requests made so far (210k - 35t) in a status line by the prompt.",
+  "author": { "name": "Shadetail" },
+  "license": "MIT",
+  "repository": "https://github.com/Shadetail/ClaudeCodeTokenCounter"
+}

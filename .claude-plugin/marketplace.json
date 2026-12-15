@@ -1,0 +1,12 @@
+{
+  "name": "claude-code-token-counter",
+  "description": "The tokens mod for Claude Code: context tokens and model requests shown by the prompt.",
+  "owner": { "name": "Shadetail" },
+  "plugins": [
+    {
+      "name": "tokens",
+      "source": "./",
+      "description": "Shows the tokens in the context window and the model requests made so far (210k - 35t) in a status line by the prompt."
+    }
+  ]
+}

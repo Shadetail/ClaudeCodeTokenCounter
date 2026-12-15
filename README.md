@@ -31,6 +31,24 @@ If you only use the VS Code extension and have no `claude` command, the extensio
 
 Or paste this repository's link to Claude and ask it to install the plugin for you.
 
+### If the install line fails
+
+Clone the repository into your Claude skills folder instead. Claude Code loads a plugin it finds there by itself, from the next session on.
+
+macOS, Linux and Git Bash:
+
+```
+git clone https://github.com/Shadetail/ClaudeCodeTokenCounter ~/.claude/skills/tokens
+```
+
+Windows PowerShell:
+
+```
+git clone https://github.com/Shadetail/ClaudeCodeTokenCounter "$env:USERPROFILE\.claude\skills\tokens"
+```
+
+To update a copy installed this way, run `git pull` in that folder. To remove it, delete the folder.
+
 ## What the numbers mean
 
 **Tokens** (`239k`) is the input the last reply was answered over: everything in the context window, cached or not. It is the same figure the terminal status line gets. It is blank in a new or just-compacted session until the first reply arrives.

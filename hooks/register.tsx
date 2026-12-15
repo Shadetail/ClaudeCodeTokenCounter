@@ -1,4 +1,4 @@
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, SessionCost, SessionUsage } from 'claude-code'
 
 // One read of the transcript copies at most this many bytes (the API's limit
 // is 4 MiB to a read).
@@ -9,6 +9,10 @@ let shown: string | undefined
 
 // Input tokens the last response was answered over; undefined before one.
 let tokens: number | undefined
+
+// What the session has cost so far, as /cost totals it: an estimate at API
+// list prices. Undefined where the host keeps no ledger.
+let cost: SessionCost | undefined
 
 // The transcript as read so far: which file, how many of its bytes, the
 // unfinished last line, and the id of every model response met in it.
@@ -29,6 +33,14 @@ function format(n: number): string {
   }
 
   return n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`
+}
+
+/**
+ * 3.4249 -> "$3.42"; with a model in it that this build has no price for,
+ * which /cost then prices at another model's rates, "~$3.42".
+ */
+function price({ usd, hasUnknownPrice }: SessionCost): string {
+  return `${hasUnknownPrice ? '~' : ''}$${usd.toFixed(2)}`
 }
 
 function forget(transcript: string) {
@@ -86,6 +98,8 @@ async function readNew($: EngineInterface) {
 
   while (offset < size) {
     const length = Math.min(CHUNK, size - offset)
+    // A chunk's edge may cut a character in two, which reads as U+FFFD on
+    // either side: the line still parses, and the ids are ASCII.
     const text = await $.fs.read(path, { offset, length })
     offset += length
 
@@ -99,7 +113,8 @@ async function drain($: EngineInterface) {
   try {
     do {
       isStale = false
-      await readNew($)
+      // A failed pass must still yield to a refresh queued during the read.
+      await readNew($).catch(() => {})
     } while (isStale)
   } finally {
     counting = undefined
@@ -128,6 +143,12 @@ function show($: EngineInterface) {
     parts.push(`${requests.size}t`)
   }
 
+  // Nothing is priced before the first response, and a bare $0.00 says
+  // nothing, so the cost waits until it rounds to a cent.
+  if (cost !== undefined && cost.usd >= 0.005) {
+    parts.push(price(cost))
+  }
+
   const text = parts.join(' - ')
 
   if (text === shown) {
@@ -138,16 +159,16 @@ function show($: EngineInterface) {
   shown = text
 }
 
-/** Counts again, then shows `reading` as the window's fill. */
-async function update($: EngineInterface, reading: number | undefined) {
-  tokens = reading
-  await count($).catch(() => {})
+/** Counts again, then shows the window's fill and the cost as `usage` has them. */
+async function update($: EngineInterface, usage: Pick<SessionUsage, 'context' | 'cost'>) {
+  tokens = usage.context.tokens
+  cost = usage.cost
+  await count($)
   show($)
 }
 
 async function refresh($: EngineInterface) {
-  const usage = await $.session.usage()
-  await update($, usage.context.tokens)
+  await update($, await $.session.usage())
 }
 
 export const register: Register = on => {
@@ -160,7 +181,7 @@ export const register: Register = on => {
 
   // After each main-thread turn, with the figures pushed.
   on('session.measure', async ($, e, next) => {
-    await update($, e.context.tokens).catch(() => {})
+    await update($, e).catch(() => {})
 
     return next(e)
   })

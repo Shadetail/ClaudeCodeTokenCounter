@@ -1,10 +1,10 @@
 # Claude Code Token Counter
 
-A tiny Claude Code mod that keeps two numbers next to the prompt box: how many tokens are in the context window, and how many model requests the session has made.
+A tiny Claude Code mod that keeps three numbers next to the prompt box: how many tokens are in the context window, how many model requests the session has made, and what the session has cost so far.
 
 ![The status line above the prompt box reads "tokens plugin: 239k - 68t"](screenshot.png)
 
-`239k - 68t` means the last reply was answered over 239,000 tokens of context, and the conversation has made 68 requests to the model so far.
+`239k - 68t - $3.42` means the last reply was answered over 239,000 tokens of context, the conversation has made 68 requests to the model so far, and the session comes to an estimated $3.42 at API prices.
 
 It was written for the Claude Code VS Code extension, which shows context only as a percentage ring and otherwise needs `/context` for the real number.
 
@@ -61,7 +61,14 @@ To update a copy installed this way, run `git pull` in that folder. To remove it
 
 The count is read from the session's transcript file, so it covers the whole session, including requests made before the mod was installed and after a restart.
 
-Both numbers update after every reply and around each tool call during a long turn.
+**Cost** (`$3.42`) is Claude Code's own estimate of what the session has cost, the same total `/cost` shows. The mod only displays it, so the prices are the ones built into your Claude Code version and stay current as it updates.
+
+- It is an estimate at API list prices, not a bill. On a subscription, usage inside the plan is not charged in dollars, so read it as what the session would have cost on the API.
+- It covers every priced request of the session, including subagents and compactions, so it counts more than the request figure does.
+- A leading `~` (`~$3.42`) means the session used a model your Claude Code version has no price for, which it then prices at another model's rates.
+- It is hidden until the session has cost at least a cent.
+
+All three numbers update after every reply and around each tool call during a long turn.
 
 ## Good to know
 
